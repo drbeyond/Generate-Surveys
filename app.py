@@ -2,6 +2,8 @@ import streamlit as st
 from groq import Groq
 import os
 
+DEFAULT_MODEL = "openai/gpt-oss-120b"
+
 # Page configuration
 st.set_page_config(
     page_title="Non-Profit Mental Health & Academic Stress Survey Generator",
@@ -24,19 +26,18 @@ with st.sidebar:
         value=os.environ.get("GROQ_API_KEY", ""),
         help="Get a free API key from console.groq.com"
     )
-    
-    model_choice = st.selectbox(
-        "Select Free Groq Model",
-        options=[
-            "llama-3.1-8b-instant",
-            "llama-3.3-70b-versatile",
-            "gemma2-9b-it"
-        ],
-        index=0,
-        help="llama-3.1-8b-instant is ultra-fast; llama-3.3-70b-versatile offers deeper reasoning."
+
+    model_choice = st.text_input(
+        "Groq Model ID",
+        value=DEFAULT_MODEL,
+        help="Default model set to openai/gpt-oss-120b"
     )
+
     st.markdown("---")
-    st.caption("Built for not-for-profit research. Always review questions with an ethics board or mental health professional before distribution.")
+    st.caption(
+        "Built for not-for-profit research. Always review questions with an "
+        "ethics board or mental health professional before distribution."
+    )
 
 # Main Input Form
 with st.form("survey_form"):
@@ -61,7 +62,11 @@ with st.form("survey_form"):
             "Support Systems & Campus Resources",
             "Financial Stress Affecting Studies"
         ],
-        default=["Workload & Time Management", "Emotional Exhaustion & Burnout", "Support Systems & Campus Resources"]
+        default=[
+            "Workload & Time Management",
+            "Emotional Exhaustion & Burnout",
+            "Support Systems & Campus Resources"
+        ]
     )
 
     col1, col2 = st.columns(2)
@@ -90,10 +95,12 @@ if submitted:
         st.error("⚠️ Please enter your Groq API Key in the sidebar to proceed.")
     elif not focus_areas:
         st.warning("⚠️ Please select at least one focus area.")
+    elif not model_choice.strip():
+        st.warning("⚠️ Please specify a Groq model ID.")
     else:
-        with st.spinner("Drafting ethical survey questions..."):
+        with st.spinner(f"Drafting ethical survey questions with {model_choice.strip()}..."):
             try:
-                client = Groq(api_key=api_key)
+                client = Groq(api_key=api_key.strip())
 
                 system_prompt = (
                     "You are an expert survey methodologist and ethical researcher specializing in "
@@ -123,7 +130,7 @@ if submitted:
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
                     ],
-                    model=model_choice,
+                    model=model_choice.strip(),
                     temperature=0.5,
                     max_tokens=2500,
                 )
